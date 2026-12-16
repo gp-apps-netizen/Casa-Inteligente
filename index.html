@@ -278,6 +278,23 @@ body.fs .plans{display:none}
 .sw input:checked+i{background:var(--ok)}
 .sw input:checked+i::after{transform:translateX(18px)}
 .ver{text-align:center;color:var(--mut);font-size:12px;margin:22px 0 8px}
+/* painel de parede: tipo "interruptores" (todos os aparelhos em botões grandes) */
+.allSw{display:none}
+.wmode{margin-top:8px;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+body.fs.swmode #pager,body.fs.swmode .pdots,body.fs.swmode .swipeHint{display:none!important}
+body.fs.swmode .allSw{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 8px;scrollbar-width:none}
+body.fs.swmode .allSw::-webkit-scrollbar{display:none}
+body.fs.swmode .allSw .ph{display:flex;align-items:baseline;justify-content:space-between;margin:4px 2px 8px}
+body.fs.swmode .allSw .ph h2{margin:0;font-size:22px}
+body.fs.swmode .allSw .ph small{color:var(--mut);font-size:13px}
+body.fs.swmode .allSw .room{margin:0 0 12px;padding:12px}
+body.fs.swmode .allSw .rh{margin-bottom:10px}
+body.fs.swmode .allSw .rh h2{font-size:17px}
+body.fs.swmode .allSw .grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+body.fs.swmode .allSw .tile{min-height:120px;padding:16px}
+body.fs.swmode .allSw .tile svg{width:36px;height:36px}
+body.fs.swmode .allSw .tile .n{font-size:16px}
+body.fs.swmode .allSw .tile .s{font-size:13px}
 </style>
 </head>
 <body>
@@ -733,8 +750,9 @@ function buildMain(){
   const sc=`<div class="plans" id="plans" style="margin-top:12px"></div><div class="scenes" id="scenes"></div>`;
   if(S.view==='plan'){
     m.innerHTML=tabs+sc+`<div class="sum" id="sum"></div><div class="planWrap"><button class="fsx" onclick="toggleFS()" title="Sair da tela cheia">✕</button><button class="fsoff" onclick="allOff()" title="Apagar tudo">🌙</button><button class="fsmic" onclick="openVoice(true)" title="Comando de voz">🎤</button><div class="wkfs" id="wkfs"></div>
-      <div class="wall" id="wallTop"><div><div id="wClock">--:--</div><div id="wDate"></div></div><div id="wWeather"></div></div>
+      <div class="wall" id="wallTop"><div><div id="wClock">--:--</div><div id="wDate"></div><button class="wmode" id="wMode" onclick="togglePanelMode()">🔌 Interruptores</button></div><div id="wWeather"></div></div>
       <div id="pager"><div class="pg pg0"><svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg></div></div>
+      <div id="allSw" class="allSw"></div>
       <div class="pdots" id="pdots"></div>
       <div class="wall wsc" id="wallScenes"></div>
       <div class="legend"><span><i style="border-color:#a3b3d6"></i>Porta</span><span><i style="border-color:#7dd3fc;border-top-style:dashed"></i>Janela</span><span><i style="border-color:#c4b5fd"></i>Portão</span><span><i style="border-color:#ef4444"></i>Aberto</span></div>
@@ -859,7 +877,7 @@ function renderPlan(){
     return `<line class="op ${o.t}${st==='open'?' open':''}${st?' lnk':''}" x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}"><title>${esc(o.name)}</title></line>`+
       (ed?`<line class="ophit${sel?' sel':''}" data-op="${esc(o.id)}" x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}"/>`:'')+
       (sel?`<circle class="oh" data-oh="1" data-op="${esc(o.id)}" cx="${o.x1}" cy="${o.y1}" r="2"/><circle class="oh" data-oh="2" data-op="${esc(o.id)}" cx="${o.x2}" cy="${o.y2}" r="2"/>`:'');}).join('');
-  renderSummary();renderWall();renderPages();
+  renderSummary();renderWall();renderPages();renderAllSw();
   const so=S.ops.find(o=>o.id===selOp);
   $('pHint').textContent=editPlan&&editMode==='ops'?(so?'Selecionado: '+so.name+' · arraste para mover, bolinhas brancas mudam o tamanho':'Toque em uma porta, janela ou portão para selecionar'):editPlan?(selRoom?'Selecionado: '+(S.rooms.find(r=>r.id===selRoom)||{}).name+' · arraste para mover, bolinha azul redimensiona, ⬆⬇ escolhe quem fica por cima':'Toque em um cômodo para selecionar (role a tela normalmente)'):'Toque no ícone para ligar/desligar · segure o ícone para timer · segure o cômodo para detalhes';
   const t=$('eTools');
@@ -931,6 +949,7 @@ function renderSettings(){
     ${srow('🔊','Responder em voz alta','O app fala o resultado do comando','',sw('swSpeak',S.voiceSpeak,'S.voiceSpeak=this.checked;save()'))}
     ${srow('⛶','Abrir sempre em tela cheia','Ao abrir o app, mostra a planta em tela cheia','',sw('swStartFS',S.startFS,'S.startFS=this.checked;save()'))}
     ${srow('🖥️','Painel de parede','Planta em tela cheia com relógio e clima',"setView('plan');setTimeout(toggleFS,50)")}
+    ${srow('🔀','Tipo de tela do painel',S.panelMode==='interruptores'?'Todos os interruptores em botões grandes':'Planta da casa (toque para trocar)','togglePanelMode()')}
     ${srow('🌤️','Clima no painel',S.geo?'Localização salva':'Toque para permitir a localização','askGeo()')}
   </div>
   <div class="sgrp">Aplicativo</div><div class="slist">
@@ -942,7 +961,7 @@ function renderSettings(){
     ${srow('📂','Importar backup','Restaura a partir de um arquivo',"$('fImport').click()")}
     ${srow('↺','Restaurar planta atual','Volta "'+esc(curPlan().name)+'" ao modelo padrão','resetPlan()','','dan')}
   </div>
-  <div class="ver">Casa Inteligente · v23</div>`;
+  <div class="ver">Casa Inteligente · v24</div>`;
 }
 function editPlanFromSettings(id){syncPlan();S.curPlan=id;loadPlan();S.view='plan';editPlan=true;editMode='rooms';selRoom=null;save();render();scrollTo(0,0);}
 function resetPlan(){if(!confirm(`Voltar a planta "${curPlan().name}" para o modelo padrão?`))return;if(curPlan().id==='casa'){S.rooms=DEF_ROOMS();S.ops=DEF_OPS();}else{S.rooms=blankRooms();S.ops=[];}save();render();toast('Planta restaurada');}
@@ -1105,8 +1124,30 @@ function renderWall(){
   $('wClock').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   $('wDate').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
   $('wWeather').innerHTML=weather?`<b>${weather.ic} ${Math.round(weather.t)}°</b>${weather.desc}`:(S.geo?'Carregando clima…':`<span onclick="askGeo()" style="text-decoration:underline">Ativar clima</span>`);
+  const wm=$('wMode');if(wm)wm.textContent=S.panelMode==='interruptores'?'🗺️ Ver planta':'🔌 Interruptores';
   const ws=$('wallScenes');
   if(ws&&!ws.dataset.n){ws.innerHTML=S.scenes.map(s=>`<button class="sc" onclick="runScene('${esc(s.id)}')">${esc(s.ic||'🎬')} ${esc(s.name)}</button>`).join('');}
+}
+/* ---------- tipo de tela do painel: planta ou interruptores ---------- */
+function applyPanelMode(){
+  S.panelMode=S.panelMode==='interruptores'?'interruptores':'planta';
+  document.body.classList.toggle('swmode',S.panelMode==='interruptores');
+  renderAllSw();
+}
+function setPanelMode(m){S.panelMode=m;save();applyPanelMode();if(S.view==='settings')render();}
+function togglePanelMode(){setPanelMode(S.panelMode==='interruptores'?'planta':'interruptores');}
+function renderAllSw(){
+  const box=$('allSw');if(!box)return;
+  const ch=allCh();
+  if(!ch.length){box.innerHTML='<div class="empty" style="text-align:center;padding:30px 0">Nenhum interruptor carregado ainda.</div>';return;}
+  const multi=S.plans.length>1;
+  const secs=[];
+  S.plans.forEach(p=>p.rooms.forEach(r=>{const ls=ch.filter(x=>x.room===r.id);if(ls.length)secs.push({name:(multi?p.name+' · ':'')+r.name,ls});}));
+  const un=ch.filter(x=>!x.room);if(un.length)secs.push({name:'Sem cômodo',ls:un});
+  const onN=ch.filter(x=>x.c.s==='on').length;
+  box.innerHTML=`<div class="ph"><h2>Interruptores</h2><small>${onN} de ${ch.length} ligado(s)</small></div>`+
+    secs.map(g=>{const n=g.ls.filter(x=>x.c.s==='on').length;
+      return `<section class="room"><div class="rh"><h2>${esc(g.name)}<small>${n?n+' ligado(s)':'tudo desligado'}</small></h2></div><div class="grid">${g.ls.map(tile).join('')}</div></section>`;}).join('');
 }
 function askGeo(){
   if(!navigator.geolocation){toast('Localização indisponível.',1);return;}
@@ -1824,6 +1865,10 @@ async function installApp(){
 /* ---------- início ---------- */
 (async()=>{
   setupPWA();
+  // ?tela=interruptores ou ?tela=planta escolhe o tipo de tela (lido antes do login, que limpa a URL)
+  const qTela=new URLSearchParams(location.search).get('tela');
+  if(qTela==='interruptores'||qTela==='planta'){S.panelMode=qTela;save();}
+  applyPanelMode();
   render();
   await handleCallback();
   render();
